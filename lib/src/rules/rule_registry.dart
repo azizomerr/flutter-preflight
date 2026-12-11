@@ -6,6 +6,7 @@ import 'ios_privacy_manifest_rule.dart';
 import 'pubspec_version_rule.dart';
 import 'secret_leak_rule.dart';
 import 'unused_large_assets_rule.dart';
+import 'web_pwa_manifest_rule.dart';
 
 /// Registry of all built-in pre-flight rules.
 class RuleRegistry {
@@ -20,6 +21,7 @@ class RuleRegistry {
     AndroidReleaseChecksRule(),
     UnusedLargeAssetsRule(),
     SecretLeakRule(),
+    WebPwaManifestRule(),
   ];
 
   /// Looks up a rule by its [id], returning `null` if unknown.
