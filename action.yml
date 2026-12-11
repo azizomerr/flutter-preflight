@@ -1,0 +1,85 @@
+name: 'Flutter Preflight'
+description: 'Verify Flutter, iOS, and Android release readiness (Info.plist, PrivacyInfo, deployment targets, assets, secrets) before store submission.'
+author: 'azizomerr'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Path to the Flutter or Dart project root.'
+    required: false
+    default: '.'
+  format:
+    description: 'Output format: console, json, github, or sarif.'
+    required: false
+    default: 'github'
+  fail-on:
+    description: 'Minimum severity to fail the workflow: error, warning, info, or none.'
+    required: false
+    default: 'error'
+  config:
+    description: 'Optional path to a preflight.yaml configuration file.'
+    required: false
+    default: ''
+  ignore:
+    description: 'Comma-separated list of rule IDs to ignore.'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'Optional path to write a SARIF v2.1.0 report alongside console/github output.'
+    required: false
+    default: ''
+  dart-version:
+    description: 'Dart SDK version to install when Dart is not already available.'
+    required: false
+    default: 'stable'
+
+outputs:
+  exit-code:
+    description: 'Exit code returned by flutter_preflight (0 = passed, 1 = findings triggered fail-on).'
+    value: ${{ steps.run-preflight.outputs.exit_code }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Dart SDK
+      uses: dart-lang/setup-dart@v1
+      with:
+        sdk: ${{ inputs.dart-version }}
+
+    - name: Install flutter_preflight dependencies
+      shell: bash
+      run: dart pub get --directory "${{ github.action_path }}"
+
+    - name: Run flutter_preflight
+      id: run-preflight
+      shell: bash
+      run: |
+        set +e
+        ARGS=(
+          "--format=${{ inputs.format }}"
+          "--fail-on=${{ inputs.fail-on }}"
+          "--github-summary"
+        )
+        if [ -n "${{ inputs.config }}" ]; then
+          ARGS+=("--config=${{ inputs.config }}")
+        fi
+        if [ -n "${{ inputs.ignore }}" ]; then
+          ARGS+=("--ignore=${{ inputs.ignore }}")
+        fi
+
+        dart run "${{ github.action_path }}/bin/flutter_preflight.dart" "${ARGS[@]}" "${{ inputs.path }}"
+        EXIT_CODE=$?
+
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          dart run "${{ github.action_path }}/bin/flutter_preflight.dart" \
+            --format=sarif \
+            --fail-on=none \
+            --output="${{ inputs.sarif-file }}" \
+            "${{ inputs.path }}"
+        fi
+
+        echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+        exit "$EXIT_CODE"

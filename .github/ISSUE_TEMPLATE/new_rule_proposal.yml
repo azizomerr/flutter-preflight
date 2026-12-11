@@ -1,0 +1,41 @@
+name: Propose a New Preflight Rule
+description: Suggest a new check for iOS, Android, macOS, Web, or Flutter release readiness.
+title: "[Rule]: "
+labels: ["enhancement", "good first issue"]
+body:
+  - type: input
+    id: rule-id
+    attributes:
+      label: Proposed Rule ID
+      description: Short kebab-case identifier (e.g. android-16kb-page-size, ios-associated-domains).
+      placeholder: "ios-associated-domains"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - ios
+        - android
+        - pubspec
+        - assets
+        - security
+        - web
+        - desktop
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why does this check matter?
+      description: What rejection, crash, or store policy does this catch?
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: How should it detect the issue?
+      description: Which files, keys, or patterns should be inspected?
+    validations:
+      required: true
