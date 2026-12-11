@@ -31,6 +31,7 @@ Mobile release pipelines frequently fail *after* a 20-minute Xcode/Gradle build 
 | `android-release-checks` | `android` | `error` | Checks `AndroidManifest.xml` (`debuggable`, `usesCleartextTraffic`) and Gradle (`com.example.*`, `minSdk`) |
 | `unused-large-assets` | `assets` | `warning` | Flags missing declared assets, files above `max_asset_size_kb` (default `1024` KiB), and unreferenced assets |
 | `secret-leak` | `security` | `error` | Detects high-confidence leaked credentials (AWS, Stripe, Google/Firebase, GitHub, Slack, PEM private keys) and `.env` files |
+| `web-pwa-manifest` | `web` | `warning` | Checks that `web/manifest.json` exists and is valid JSON, has non-empty `name`, `short_name` and `icons`, flags the default Flutter template description, and verifies referenced icon files exist under `web/` |
 
 ---
 

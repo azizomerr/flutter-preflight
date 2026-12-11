@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `web-pwa-manifest` rule: validates `web/manifest.json` (valid JSON, non-empty `name`, `short_name` and `icons`, and that referenced icon files exist).
+- `web-pwa-manifest` rule: validates `web/manifest.json` (valid JSON, non-empty `name`, `short_name` and `icons`, the default Flutter template description, and that referenced icon files exist). 
+
 
 ## [0.1.0] - 2026-12-11
 
