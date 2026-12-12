@@ -22,3 +22,4 @@ export 'src/rules/pubspec_version_rule.dart';
 export 'src/rules/rule_registry.dart';
 export 'src/rules/secret_leak_rule.dart';
 export 'src/rules/unused_large_assets_rule.dart';
+export 'src/rules/web_pwa_manifest_rule.dart';
