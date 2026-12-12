@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_preflight/flutter_preflight.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -19,11 +20,43 @@ void main() {
       builder.dispose();
     });
 
+    test('--init writes a documented configuration with default thresholds',
+        () async {
+      expect(await cli.runCli(['--init', builder.path]), 0);
+      final text =
+          File(p.join(builder.path, 'preflight.yaml')).readAsStringSync();
+      expect(text, contains('#'));
+      const defaults = PreflightConfig();
+      final config = PreflightConfig.load(builder.path);
+      expect(config.failOn, defaults.failOn);
+      expect(config.maxAssetSizeKb, defaults.maxAssetSizeKb);
+      expect(config.minIosDeploymentTarget, defaults.minIosDeploymentTarget);
+      expect(config.minAndroidSdk, defaults.minAndroidSdk);
+      expect(config.checkUnusedAssets, defaults.checkUnusedAssets);
+    });
+
+    test('--init preserves an existing file unless --force is passed',
+        () async {
+      final file = File(p.join(builder.path, 'preflight.yaml'));
+      const original = 'fail_on: warning';
+      file.writeAsStringSync(original);
+      final result = await Process.run(Platform.resolvedExecutable, [
+        'bin/flutter_preflight.dart',
+        '--init',
+        builder.path,
+      ]);
+      expect(result.exitCode, 2);
+      expect(result.stderr, contains('--force'));
+      expect(file.readAsStringSync(), original);
+      expect(await cli.runCli(['--init', '--force', builder.path]), 0);
+      expect(PreflightConfig.load(builder.path).failOn, Severity.error);
+    });
+
     test('returns 0 on clean project and writes JSON report file', () async {
       builder.seedValidFlutterApp();
       final outPath = p.join(builder.path, 'build', 'report.json');
 
-      final exitCode = await cli.main(<String>[
+      final exitCode = await cli.runCli(<String>[
         '--format=json',
         '--output=$outPath',
         builder.path,
@@ -41,7 +74,7 @@ void main() {
       builder.seedValidFlutterApp(extraDeps: '  camera: ^0.11.0');
       final outPath = p.join(builder.path, 'report.sarif');
 
-      final exitCode = await cli.main(<String>[
+      final exitCode = await cli.runCli(<String>[
         '--format=sarif',
         '--fail-on=error',
         '--output=$outPath',
@@ -55,7 +88,7 @@ void main() {
     test('returns 0 when --fail-on=none is passed', () async {
       builder.seedValidFlutterApp(extraDeps: '  camera: ^0.11.0');
 
-      final exitCode = await cli.main(<String>[
+      final exitCode = await cli.runCli(<String>[
         '--format=json',
         '--fail-on=none',
         '--output=${p.join(builder.path, 'out.json')}',
@@ -66,7 +99,7 @@ void main() {
     });
 
     test('returns 2 when target directory does not exist', () async {
-      final exitCode = await cli.main(<String>[
+      final exitCode = await cli.runCli(<String>[
         p.join(builder.path, 'non_existent_dir'),
       ]);
       expect(exitCode, equals(2));

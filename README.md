@@ -112,7 +112,12 @@ jobs:
 
 ## Configuration (`preflight.yaml`)
 
-Create an optional `preflight.yaml` in your project root to customize thresholds, disable rules, or override severities:
+Run `flutter-preflight --init` in your project root to generate a commented
+`preflight.yaml` with the default thresholds. To target another directory, use
+`flutter-preflight --init path/to/app`. Existing files are preserved unless
+you explicitly run `flutter-preflight --init --force`.
+
+You can then customize thresholds, disable rules, or override severities:
 
 ```yaml
 fail_on: error # error | warning | info

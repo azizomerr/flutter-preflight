@@ -2,10 +2,15 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:flutter_preflight/flutter_preflight.dart';
+import 'package:path/path.dart' as p;
 
 const String _toolVersion = '0.1.0';
 
-Future<int> main(List<String> arguments) async {
+Future<void> main(List<String> arguments) async {
+  exitCode = await runCli(arguments);
+}
+
+Future<int> runCli(List<String> arguments) async {
   final parser = _buildArgParser();
 
   final ArgResults results;
@@ -35,6 +40,14 @@ Future<int> main(List<String> arguments) async {
   final targetPath = results.rest.isNotEmpty ? results.rest.first : '.';
   if (!Directory(targetPath).existsSync()) {
     stderr.writeln('Error: Project directory "$targetPath" does not exist.');
+    return 2;
+  }
+
+  if (results.flag('init')) {
+    return _initConfig(targetPath, force: results.flag('force'));
+  }
+  if (results.flag('force')) {
+    stderr.writeln('Error: --force requires --init.');
     return 2;
   }
 
@@ -123,6 +136,36 @@ Future<int> main(List<String> arguments) async {
   return report.hasFailuresAtOrAbove(config.failOn) ? 1 : 0;
 }
 
+int _initConfig(String root, {required bool force}) {
+  final file = File(p.join(root, 'preflight.yaml'));
+  const defaults = PreflightConfig();
+  try {
+    if (!force) file.createSync(exclusive: true);
+    file.writeAsStringSync(
+        '''# Minimum severity that fails a check: error, warning or info.
+fail_on: ${defaults.failOn.name}
+
+# Warn about assets larger than this many KiB.
+max_asset_size_kb: ${defaults.maxAssetSizeKb}
+# Look for declared assets that are never referenced.
+check_unused_assets: ${defaults.checkUnusedAssets}
+
+# Minimum supported iOS version and Android API level.
+min_ios_deployment_target: "${defaults.minIosDeploymentTarget}"
+min_android_sdk: ${defaults.minAndroidSdk}
+''');
+  } on PathExistsException {
+    stderr.writeln(
+        'Error: ${file.path} already exists. Use --force to replace it.');
+    return 2;
+  } on FileSystemException catch (error) {
+    stderr.writeln('Error writing ${file.path}: ${error.message}');
+    return 2;
+  }
+  stdout.writeln('Wrote ${file.path}');
+  return 0;
+}
+
 ArgParser _buildArgParser() {
   return ArgParser()
     ..addFlag(
@@ -136,6 +179,16 @@ ArgParser _buildArgParser() {
       abbr: 'v',
       negatable: false,
       help: 'Print the tool version.',
+    )
+    ..addFlag(
+      'init',
+      negatable: false,
+      help: 'Create preflight.yaml in the project directory and exit.',
+    )
+    ..addFlag(
+      'force',
+      negatable: false,
+      help: 'Allow --init to replace an existing preflight.yaml.',
     )
     ..addFlag(
       'list-rules',
